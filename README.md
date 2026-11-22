@@ -23,6 +23,8 @@ lane changes across a solid line, tagged in OpenStreetMap as an ALPR camera desc
 
 ## Fast chargers
 
+Covers Europe. `chargers-europe.json` is built by hand with `chargers-europe.sh` (one 35 GB Geofabrik extract, too big for the monthly runner) and `build.sh` copies it to the site; rerun it and commit the file now and then.
+
 `chargers.json` (for the app's trip planner): `{"built": "...", "c": [[lat, lon, kW, stalls, flags, name]]}`,
 coordinates in 1e-5 degrees, from `amenity=charging_station` with DC fast charging (40 kW or more;
 a CCS, CHAdeMO or Supercharger socket with no power tagged is taken as 50 or 150 kW). `flags` 1: Tesla Supercharger.
