@@ -39,7 +39,11 @@ DEFAULTS = {
     "DE:urban": 50, "DE:rural": 100, "DE:zone30": 30, "DE:living_street": 7, "DE:bicycle_road": 30,
     "FI:urban": 50, "FI:rural": 80,
     "IT:urban": 50, "IT:rural": 90, "IT:motorway": 130,
-    "GB:nsl_single": 97, "GB:nsl_dual": 113, "GB:motorway": 113,
+    "GB:nsl_single": 97, "GB:nsl_dual": 113, "GB:motorway": 113, "GB:nsl_restricted": 48,
+    # Dutch motorways change with the hour of the day: no default for them.
+    "NL:urban": 50, "NL:rural": 80, "NL:zone30": 30, "NL:living_street": 15,
+    "AT:urban": 50, "AT:rural": 100, "AT:motorway": 130, "AT:trunk": 100,
+    "IE:urban": 50,
 }
 
 ROADS = {
@@ -80,7 +84,21 @@ def limit_of(tags):
 
 
 # Country of each extract (file name), for the legal default on urban streets with no limit tagged.
-COUNTRIES = {"spain": "ES", "portugal": "PT", "andorra": "AD"}
+COUNTRIES = {"spain": "ES", "portugal": "PT", "andorra": "AD", "netherlands": "NL",
+             "great-britain": "GB", "austria": "AT", "ireland-and-northern-ireland": "IE"}
+
+# Legal block: camera positions are only published for these countries, where warning apps based on a
+# map of fixed cameras are allowed. A country not listed here gets speed limits only. Never add
+# Germany, Switzerland (banned) or France (only "danger zones" allowed). Check the law before adding one.
+CAMERA_COUNTRIES = {"ES", "PT", "AD", "NL", "GB"}
+
+
+def country_of(path):
+    """The country of an export, from its file name ("spain.geojsonseq", "spain-cameras.geojsonseq")."""
+    name = os.path.basename(path).split(".")[0]
+    if name.endswith("-cameras"):
+        name = name[: -len("-cameras")]
+    return COUNTRIES.get(name)
 
 
 def lanes_each_way(tags):
@@ -254,9 +272,12 @@ def main():
             dgt = read_dgt(path)
             continue
         if os.path.basename(path).endswith("-cameras.geojsonseq"):
+            if country_of(path) not in CAMERA_COUNTRIES:
+                print(f"cameras left out (country not allowed): {os.path.basename(path)}")
+                continue
             camera_count += read_cameras(path, cameras, lines)
             continue
-        country = COUNTRIES.get(os.path.basename(path).split(".")[0])
+        country = country_of(path)
         with open(path, encoding="utf-8") as f:
             for line in f:
                 line = line.strip().lstrip("\x1e")

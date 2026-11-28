@@ -22,3 +22,7 @@ python3 build.py site $(ls work/*.geojsonseq | grep -v -- -chargers) $(ls work/d
 # Fast chargers for the whole of Europe: built by hand with chargers-europe.sh (the extract is 35 GB, too
 # big for this runner) and kept in the repository.
 cp chargers-europe.json site/chargers.json
+# GitHub Pages takes sites of up to 1 GB: stop here rather than publish a broken one.
+size=$(du -sm site | cut -f1)
+echo "site: $size MB"
+[ "$size" -lt 950 ] || { echo "site too big for GitHub Pages" >&2; exit 1; }

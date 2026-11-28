@@ -2,3 +2,7 @@
 europe/spain
 europe/portugal
 europe/andorra
+europe/netherlands
+europe/austria
+europe/ireland-and-northern-ireland
+europe/great-britain
