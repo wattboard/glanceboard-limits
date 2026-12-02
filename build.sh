@@ -4,7 +4,9 @@ set -e
 mkdir -p work
 for c in $(grep -v '^#' countries.txt); do
   name=$(basename "$c")
-  [ -f "work/$name.osm.pbf" ] || curl -sfL -o "work/$name.osm.pbf" "https://download.geofabrik.de/$c-latest.osm.pbf"
+  # A stalled download must not hold the job for hours: give up below 10 KB/s for a minute, retry, and cap each try at 30 minutes.
+  [ -f "work/$name.osm.pbf" ] || { curl -sfL --retry 3 --retry-delay 30 --speed-limit 10000 --speed-time 60 -m 1800 \
+    -o "work/$name.osm.pbf.part" "https://download.geofabrik.de/$c-latest.osm.pbf" && mv "work/$name.osm.pbf.part" "work/$name.osm.pbf"; }
   osmium tags-filter -O -o "work/$name-hw.osm.pbf" "work/$name.osm.pbf" w/highway
   osmium tags-filter -O -o "work/$name-limits.osm.pbf" "work/$name-hw.osm.pbf" \
     w/maxspeed w/maxspeed:type w/source:maxspeed w/zone:maxspeed w/highway=residential,living_street,tertiary,unclassified
