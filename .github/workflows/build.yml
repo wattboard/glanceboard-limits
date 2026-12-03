@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 175
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y osmium-tool
