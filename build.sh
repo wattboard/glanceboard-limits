@@ -4,9 +4,15 @@ set -e
 mkdir -p work
 for c in $(grep -v '^#' countries.txt); do
   name=$(basename "$c")
-  # A stalled download must not hold the job for hours: give up below 10 KB/s for a minute, retry, and cap each try at 30 minutes.
-  [ -f "work/$name.osm.pbf" ] || { curl -sfL --retry 3 --retry-delay 30 --speed-limit 10000 --speed-time 60 -m 1800 \
-    -o "work/$name.osm.pbf.part" "https://download.geofabrik.de/$c-latest.osm.pbf" && mv "work/$name.osm.pbf.part" "work/$name.osm.pbf"; }
+  # A stalled download must not hold the job for hours: give up below 100 KB/s for a minute, retry once, cap each try at
+  # 15 minutes, and say in the log what is being fetched and how it went.
+  if [ ! -f "work/$name.osm.pbf" ]; then
+    echo "$(date -u +%H:%M:%S) downloading $c"
+    curl -sSfL --retry 1 --retry-delay 20 --speed-limit 100000 --speed-time 60 -m 900 \
+      -w "$name: %{size_download} bytes at %{speed_download} B/s in %{time_total} s\n" \
+      -o "work/$name.osm.pbf.part" "https://download.geofabrik.de/$c-latest.osm.pbf"
+    mv "work/$name.osm.pbf.part" "work/$name.osm.pbf"
+  fi
   osmium tags-filter -O -o "work/$name-hw.osm.pbf" "work/$name.osm.pbf" w/highway
   osmium tags-filter -O -o "work/$name-limits.osm.pbf" "work/$name-hw.osm.pbf" \
     w/maxspeed w/maxspeed:type w/source:maxspeed w/zone:maxspeed w/highway=residential,living_street,tertiary,unclassified
